@@ -1,0 +1,11 @@
+.git
+.venv*
+.chroma
+**/__pycache__
+.pytest_cache
+.ruff_cache
+finetune/output
+eval/results
+tests
+k8s
+docs

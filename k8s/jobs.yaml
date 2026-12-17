@@ -1,0 +1,35 @@
+# One-shot jobs run after each deployment: pull the models, then index the documents.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: pull-models
+  namespace: rag-assistant
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: pull
+          image: ollama/ollama:0.40.23
+          env:
+            - name: OLLAMA_HOST
+              value: http://ollama:11434
+          command: ["sh", "-c", "ollama pull llama3.2:3b && ollama pull nomic-embed-text"]
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ingest-docs
+  namespace: rag-assistant
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: ingest
+          image: rag-api
+          envFrom:
+            - configMapRef: { name: rag-api-config }
+          command: ["python", "-m", "app.ingestion"]

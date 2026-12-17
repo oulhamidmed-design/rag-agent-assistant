@@ -1,0 +1,9 @@
+.venv*/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.chroma/
+.env
+finetune/output/
+finetune/data/qa_synthetic.jsonl
+eval/results/*.json

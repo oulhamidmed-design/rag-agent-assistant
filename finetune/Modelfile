@@ -1,0 +1,8 @@
+# Ollama model built from the fine-tuned, merged and quantized GGUF file.
+#   ollama create nordline-llama -f finetune/Modelfile
+FROM ./output/nordline-llama-q4_k_m.gguf
+
+PARAMETER temperature 0.1
+PARAMETER num_ctx 4096
+
+SYSTEM """Tu es l'assistant interne de Nordline Logistique. Réponds en français, de façon concise, en citant la source entre crochets. Si tu ne sais pas, dis-le."""

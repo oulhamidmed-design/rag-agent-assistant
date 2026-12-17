@@ -1,0 +1,16 @@
+[project]
+name = "rag-agent-assistant"
+version = "1.0.0"
+description = "Assistant RAG métier avec agent LangGraph, servi par FastAPI et déployé sur Kubernetes (GKE)"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

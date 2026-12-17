@@ -1,0 +1,51 @@
+# Ollama serves the LLM and the embedding model inside the cluster: no data leaves the company.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ollama
+  namespace: rag-assistant
+spec:
+  serviceName: ollama
+  replicas: 1
+  selector:
+    matchLabels: { app: ollama }
+  template:
+    metadata:
+      labels: { app: ollama }
+    spec:
+      # On GKE Autopilot, request a GPU node (remove for CPU-only clusters):
+      nodeSelector:
+        cloud.google.com/gke-accelerator: nvidia-l4
+      containers:
+        - name: ollama
+          image: ollama/ollama:0.40.23
+          ports:
+            - containerPort: 11434
+          resources:
+            requests: { cpu: "4", memory: 16Gi }
+            limits: { nvidia.com/gpu: "1", memory: 16Gi }
+          volumeMounts:
+            - name: models
+              mountPath: /root/.ollama
+          readinessProbe:
+            httpGet: { path: /, port: 11434 }
+            periodSeconds: 10
+  volumeClaimTemplates:
+    - metadata:
+        name: models
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 30Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ollama
+  namespace: rag-assistant
+spec:
+  selector: { app: ollama }
+  ports:
+    - port: 11434
+      targetPort: 11434

@@ -1,0 +1,7 @@
+# GPU machine (Colab, GCP VM). On CPU, install torch from https://download.pytorch.org/whl/cpu
+-r requirements.txt
+torch
+transformers
+peft
+accelerate
+bitsandbytes ; platform_system == "Linux"

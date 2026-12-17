@@ -1,0 +1,14 @@
+# Internal load balancer: the assistant is only reachable from the company network (VPN).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: rag-api
+  namespace: rag-assistant
+  annotations:
+    kubernetes.io/ingress.class: gce-internal
+spec:
+  defaultBackend:
+    service:
+      name: rag-api
+      port:
+        number: 80

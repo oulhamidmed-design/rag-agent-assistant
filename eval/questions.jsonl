@@ -1,0 +1,15 @@
+{"question": "Combien de jours de télétravail par semaine ?", "expected": "2 jours", "source": "politique_teletravail.md"}
+{"question": "Quel est le montant de l'indemnité de télétravail ?", "expected": "2,50 € par jour", "source": "politique_teletravail.md"}
+{"question": "Quel jour la présence au siège est-elle obligatoire ?", "expected": "le mardi", "source": "politique_teletravail.md"}
+{"question": "Quel est le plafond d'un repas d'affaires en région ?", "expected": "20 €", "source": "notes_de_frais.md"}
+{"question": "Sous combien de jours faut-il saisir une note de frais ?", "expected": "30 jours", "source": "notes_de_frais.md"}
+{"question": "À partir de quel montant le contrôle de gestion valide-t-il une dépense ?", "expected": "500 €", "source": "notes_de_frais.md"}
+{"question": "Quelle est la longueur minimale d'un mot de passe ?", "expected": "14 caractères", "source": "securite_informatique.md"}
+{"question": "Quel numéro appeler en cas d'incident de sécurité ?", "expected": "poste 4400", "source": "securite_informatique.md"}
+{"question": "Sous quel délai déclarer la perte d'un ordinateur ?", "expected": "24 heures", "source": "securite_informatique.md"}
+{"question": "Combien de jours de congés payés par an ?", "expected": "25 jours ouvrés", "source": "conges.md"}
+{"question": "Combien de jours de RTT au forfait jours ?", "expected": "10 jours", "source": "conges.md"}
+{"question": "Combien de jours de congé pour un PACS ?", "expected": "4 jours", "source": "conges.md"}
+{"question": "Combien de temps dure la période d'essai d'un cadre ?", "expected": "4 mois", "source": "onboarding.md"}
+{"question": "Quelle part de la mutuelle l'entreprise prend-elle en charge ?", "expected": "60 %", "source": "onboarding.md"}
+{"question": "Quel est le chiffre d'affaires de l'entreprise ?", "expected": "NOT_FOUND", "source": ""}

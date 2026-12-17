@@ -1,0 +1,54 @@
+# Local stack: API + Ollama (LLM and embeddings) + a one-shot job that pulls the models
+# and indexes the sample documents.
+#   docker compose up -d --build
+#   curl -X POST localhost:8000/chat -H 'content-type: application/json' -d '{"question":"Combien de jours de télétravail ?"}'
+services:
+  ollama:
+    image: ollama/ollama:0.40.23
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      retries: 10
+
+  pull-models:
+    image: ollama/ollama:0.40.23
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["sh", "-c", "ollama pull ${CHAT_MODEL:-llama3.2:3b} && ollama pull ${EMBED_MODEL:-nomic-embed-text}"]
+
+  ingest:
+    build: .
+    depends_on:
+      pull-models:
+        condition: service_completed_successfully
+    environment: &app-env
+      OLLAMA_BASE_URL: http://ollama:11434
+      CHAT_MODEL: ${CHAT_MODEL:-llama3.2:3b}
+      EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
+      CHROMA_DIR: /app/.chroma
+      LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+      LANGSMITH_PROJECT: rag-agent-assistant
+    volumes:
+      - chroma:/app/.chroma
+    command: ["python", "-m", "app.ingestion"]
+
+  api:
+    build: .
+    depends_on:
+      ingest:
+        condition: service_completed_successfully
+    environment: *app-env
+    volumes:
+      - chroma:/app/.chroma
+    ports:
+      - "8000:8000"
+
+volumes:
+  ollama:
+  chroma:
