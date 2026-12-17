@@ -27,23 +27,24 @@ Le modèle de langage (Llama 3.2) tourne **en local via Ollama** : aucune donné
 
 ```mermaid
 flowchart LR
-    Q([Question]) --> R[rewrite<br/>reformule en requête]
-    R --> S[retrieve<br/>top-k dans Chroma]
-    S --> G{grade<br/>extraits pertinents ?}
+    Q([Question]) --> S[retrieve<br/>top-k dans Chroma]
+    R[rewrite<br/>autre formulation] --> S
+    S --> G{grade<br/>la phrase qui répond<br/>est-elle dans l'extrait ?}
     G -- oui --> A[generate<br/>réponse + sources]
     G -- non, essais restants --> R
     G -- non, plus d'essai --> N[not_found<br/>réponse honnête]
     A --> V{verify<br/>réponse justifiée ?}
     V -- oui --> F([Réponse])
+    V -- refus du modèle --> N
     V -- non, essais restants --> A
     N --> F
 ```
 
 Pourquoi un agent plutôt qu'une chaîne RAG simple ? Une chaîne « chercher puis répondre » répond même quand la recherche ne ramène rien d'utile, et le modèle comble alors les trous en inventant. Ici :
 
-1. **grade** jette les extraits hors sujet avant la génération ;
-2. si rien n'est pertinent, **rewrite** essaie une autre formulation (synonymes, termes plus larges) ;
-3. **verify** contrôle que chaque affirmation est appuyée par les extraits, sinon la réponse est régénérée avec une consigne plus stricte ;
+1. **grade** jette les extraits hors sujet avant la génération : le LLM doit **recopier la phrase de l'extrait qui répond**, et le code vérifie que cette phrase existe vraiment dans l'extrait ;
+2. si rien n'est pertinent, **rewrite** essaie une autre formulation (synonymes, termes plus larges). Au premier passage, la question est utilisée telle quelle : elle trouve déjà le bon document dans 100 % des cas du jeu d'évaluation ;
+3. **verify** contrôle par des règles (dans `app/agent/grounding.py`) que chaque chiffre de la réponse est dans les extraits avec la même unité (« 2 jours », « 2,50 € ») et que les mots de la réponse s'y retrouvent ; sinon la réponse est régénérée avec une consigne plus stricte ;
 4. après le nombre d'essais maximal, l'agent répond qu'il ne sait pas et oriente vers le bon service.
 
 ## Démarrage rapide
@@ -75,7 +76,7 @@ make run                          # API sur http://localhost:8000
   "sources": [{"source": "politique_teletravail.md", "page": null, "excerpt": "Chaque salarié éligible peut télétravailler jusqu'à 2 jours par semaine…"}],
   "query": "nombre de jours de télétravail autorisés par semaine",
   "grounded": true,
-  "steps": ["rewrite: …", "retrieve: 4 chunks", "grade: 2/4 relevant", "generate", "verify: grounded"]
+  "steps": ["rewrite: Combien de jours de télétravail ?", "retrieve: 4 chunks", "grade: 2/4 relevant", "generate", "verify: grounded"]
 }
 ```
 
@@ -104,11 +105,21 @@ make eval MODELS="llama3.2:3b nordline-llama"
 
 15 questions (dont une hors sujet) avec la réponse attendue et le document source attendu. Pour chaque modèle :
 
-* `retrieval` : le bon document est-il cité ?
-* `correct` : un LLM juge vérifie que la réponse contient l'information attendue
+* `retrieval` : le bon document est-il dans les résultats de la recherche (avant le tri) ?
+* `correct` : la réponse contient-elle l'information attendue (contrôle par règles : chiffre et unité) ?
 * `grounded` : l'étape de vérification de l'agent a-t-elle validé la réponse ?
 * `refusal` : sur la question hors sujet, l'agent refuse-t-il de répondre ?
 * `latency` : temps moyen par question
+
+### Résultats mesurés (Llama 3.2 3B via Ollama, sur CPU 8 cœurs, sans GPU)
+
+| retrieval | correct | grounded | refus hors sujet | latence moyenne |
+|---|---|---|---|---|
+| 100 % | **93 %** (13/14) | 100 % | 100 % | 20 s |
+
+Aucune réponse fausse : la seule question manquée (part de la mutuelle) reçoit un refus honnête. Détail par question : `eval/results/llama3.2_3b.json`.
+
+**Ce que ces mesures ont changé dans le code.** La première version utilisait le LLM comme juge oui/non pour `grade` et `verify`. Testé avec le vrai modèle 3B, il répondait « non » à presque tout (6 questions sur 14 recevaient un refus alors que l'information existait, 57 % de bonnes réponses). Trois formulations ont été comparées sur 60 extraits : « oui/non » gardait 8 bons extraits sur 15, « explique puis conclus » 0 sur 15, « recopie la phrase qui répond » **13 sur 15**. D'où les choix actuels : extraction pour `grade`, règles déterministes pour `verify` et pour l'évaluation.
 
 Avec `LANGSMITH_API_KEY`, chaque exécution est tracée dans LangSmith (une trace par nœud du graphe) et les deux modèles sont comparés comme deux expériences sur le même jeu de données.
 
@@ -118,7 +129,7 @@ Voir [`docs/deploy-gke.md`](docs/deploy-gke.md) : API sans état (2 à 6 pods av
 
 ## Qualité
 
-* **Tests** : `make test` — 13 tests (ingestion, chaque chemin du graphe, API, streaming) avec un **faux LLM scripté** : ils tournent en 1 seconde, sans Ollama ni GPU.
+* **Tests** : `make test` — 16 tests (ingestion, chaque chemin du graphe, règles de vérification, API, streaming) avec un **faux LLM scripté** : ils tournent en 1 seconde, sans Ollama ni GPU.
 * **CI** : lint (ruff), tests, validation des manifests Kubernetes (kubeconform), build de l'image Docker.
 * **Image** : build multi-étapes, utilisateur non-root, healthcheck.
 
@@ -140,7 +151,8 @@ tests/               tests unitaires
 
 ## Limites et pistes
 
-* Les petits modèles (3B) se trompent parfois en notant la pertinence : un modèle 8B ou un reranker (cross-encoder) améliorerait l'étape `grade`.
+* Sur CPU, une question prend environ 20 s (une étape `grade` par extrait) : un GPU, un modèle plus gros ou un reranker (cross-encoder) à la place de `grade` réduirait ce temps.
+* La vérification par règles est stricte sur les chiffres mais ne comprend pas le sens : une réponse reformulée très librement peut être refusée.
 * Pas encore de mémoire de conversation (chaque question est indépendante).
 * Pas de gestion des droits par document (tous les employés voient tous les documents).
 * La recherche est uniquement vectorielle : une recherche hybride (BM25 + vecteurs) aiderait pour les codes et numéros exacts (ex. « poste 4400 »).

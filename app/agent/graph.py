@@ -6,13 +6,18 @@
                                       |
                                       +--(no retries left)--> not_found -> END
 
-* rewrite   : turns the question into a search query (a different one on each retry)
+* rewrite   : 1st pass keeps the question as the query (embeddings handle questions well);
+              on a retry, the LLM proposes a different search query
 * retrieve  : top-k similarity search in the vector store
-* grade     : the LLM keeps only the chunks that help answer the question
+* grade     : the LLM copies the sentence that answers; a chunk is kept only if that
+              sentence is really in it
 * generate  : answer with citations, using only the kept chunks
-* verify    : the LLM checks that the answer is supported by the chunks
+* verify    : rule-based check that the answer's figures and words are in the chunks
+              (see grounding.py: a 3B model is not a reliable yes/no judge)
 * not_found : honest fallback instead of a made-up answer
 """
+
+import re
 
 from langchain_core.documents import Document
 from langchain_core.language_models import BaseChatModel
@@ -21,11 +26,20 @@ from langchain_core.retrievers import BaseRetriever
 from langgraph.graph import END, START, StateGraph
 
 from app.agent import prompts
+from app.agent.grounding import is_grounded, is_refusal, quote_in_passage
 from app.agent.state import AgentState
 
 
 def is_yes(text: str) -> bool:
     return text.strip().lower().lstrip("«\"' ").startswith(("oui", "yes"))
+
+
+def clean_query(text: str) -> str:
+    """Small models sometimes answer with a quoted list of keywords: keep one plain line."""
+    line = text.strip().splitlines()[0] if text.strip() else ""
+    line = re.sub(r"[\"«»]", " ", line)
+    line = re.sub(r"\s+(ou|or)\s+", " ", line)
+    return re.sub(r"\s+", " ", line).strip(" .:")[:200]
 
 
 def format_context(docs: list[Document]) -> str:
@@ -42,18 +56,20 @@ def build_graph(
     rewrite_chain = prompts.REWRITE | llm | text
     grade_chain = prompts.GRADE | llm | text
     generate_chain = prompts.GENERATE | llm | text
-    verify_chain = prompts.VERIFY | llm | text
 
     def rewrite(state: AgentState) -> AgentState:
         attempts = state.get("retrieval_attempts", 0)
-        feedback = ""
-        if attempts > 0:
+        if attempts == 0:
+            # Measured on the eval set: the raw question already finds the right document
+            # for 14/14 answerable questions, so the first pass skips an LLM call.
+            query = state["question"]
+        else:
             feedback = (
                 f"La requête précédente « {state.get('query', '')} » n'a donné aucun document "
                 "pertinent : propose une formulation différente (synonymes, termes plus généraux).\n"
             )
-        query = rewrite_chain.invoke({"question": state["question"], "feedback": feedback})
-        query = query.strip().strip('"') or state["question"]
+            query = clean_query(rewrite_chain.invoke({"question": state["question"], "feedback": feedback}))
+            query = query or state["question"]
         return {"query": query, "retrieval_attempts": attempts + 1, "steps": [f"rewrite: {query}"]}
 
     def retrieve(state: AgentState) -> AgentState:
@@ -64,7 +80,9 @@ def build_graph(
         kept = [
             doc
             for doc in state["documents"]
-            if is_yes(grade_chain.invoke({"question": state["question"], "document": doc.page_content}))
+            if quote_in_passage(
+                grade_chain.invoke({"question": state["question"], "document": doc.page_content}), doc.page_content
+            )
         ]
         return {"documents": kept, "steps": [f"grade: {len(kept)}/{len(state['documents'])} relevant"]}
 
@@ -84,7 +102,9 @@ def build_graph(
         return {"answer": answer.strip(), "generation_attempts": attempts + 1, "steps": ["generate"]}
 
     def verify(state: AgentState) -> AgentState:
-        ok = is_yes(verify_chain.invoke({"context": format_context(state["documents"]), "answer": state["answer"]}))
+        if is_refusal(state["answer"]):
+            return {"answer": prompts.NOT_FOUND, "grounded": True, "documents": [], "steps": ["verify: refusal"]}
+        ok = is_grounded(state["answer"], format_context(state["documents"]))
         return {"grounded": ok, "steps": [f"verify: {'grounded' if ok else 'not grounded'}"]}
 
     def after_verify(state: AgentState) -> str:

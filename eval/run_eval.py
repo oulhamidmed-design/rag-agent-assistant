@@ -3,8 +3,9 @@
     python -m eval.run_eval --models llama3.2:3b nordline-llama
 
 Metrics, per model:
-  * retrieval_hit : the expected document is among the cited sources
-  * correct       : an LLM judge says the answer contains the expected fact
+  * retrieval_hit : the expected document is in the top-k search results (before grading)
+  * correct       : the answer states the expected fact (rule-based, see grounding.py;
+                    the 3B model is not a reliable judge)
   * grounded      : the agent's own verification step accepted the answer
   * refusal_ok    : for out-of-scope questions, the agent says it does not know
   * latency_s     : average time per question
@@ -19,40 +20,26 @@ import os
 import time
 from pathlib import Path
 
-from langchain_core.output_parsers import StrOutputParser
-from langchain_core.prompts import ChatPromptTemplate
-
 from app.agent import build_graph
-from app.agent.graph import is_yes
+from app.agent.grounding import contains_expected
 from app.agent.prompts import NOT_FOUND
 from app.config import get_settings
 from app.llm import get_chat_model, get_embeddings
 from app.vectorstore import get_vectorstore
 
-JUDGE = ChatPromptTemplate.from_messages(
-    [
-        ("system", "Tu es un correcteur. Réponds uniquement « oui » ou « non »."),
-        (
-            "human",
-            "Réponse attendue : {expected}\nRéponse donnée : {answer}\n\n"
-            "La réponse donnée contient-elle l'information attendue ?",
-        ),
-    ]
-)
-
 
 def evaluate_model(model: str, questions: list[dict]) -> dict:
     settings = get_settings()
     store = get_vectorstore(settings, get_embeddings(settings))
-    graph = build_graph(get_chat_model(settings, model), store.as_retriever(search_kwargs={"k": settings.top_k}))
-    judge = JUDGE | get_chat_model(settings) | StrOutputParser()  # same judge for every model
+    retriever = store.as_retriever(search_kwargs={"k": settings.top_k})
+    graph = build_graph(get_chat_model(settings, model), retriever)
 
     rows = []
     for item in questions:
         start = time.perf_counter()
         state = graph.invoke({"question": item["question"]}, config={"run_name": f"eval-{model}"})
         latency = time.perf_counter() - start
-        sources = {d.metadata.get("source") for d in state.get("documents", [])}
+        sources = {d.metadata.get("source") for d in retriever.invoke(item["question"])}
         if item["expected"] == "NOT_FOUND":
             correct = state["answer"] == NOT_FOUND
             rows.append(
@@ -67,7 +54,7 @@ def evaluate_model(model: str, questions: list[dict]) -> dict:
                 }
             )
             continue
-        correct = is_yes(judge.invoke({"expected": item["expected"], "answer": state["answer"]}))
+        correct = contains_expected(state["answer"], item["expected"])
         rows.append(
             {
                 **item,

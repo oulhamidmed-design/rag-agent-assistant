@@ -1,0 +1,178 @@
+{
+  "summary": {
+    "model": "llama3.2:3b",
+    "questions": 15,
+    "retrieval_hit": 1.0,
+    "correct": 0.9285714285714286,
+    "grounded": 1.0,
+    "refusal_ok": 1.0,
+    "latency_s": 19.70933674666673
+  },
+  "rows": [
+    {
+      "question": "Combien de jours de télétravail par semaine ?",
+      "expected": "2 jours",
+      "source": "politique_teletravail.md",
+      "answer": "2 jours par semaine.",
+      "correct": true,
+      "refusal": false,
+      "retrieval_hit": true,
+      "grounded": true,
+      "latency_s": 17.232614640000065
+    },
+    {
+      "question": "Quel est le montant de l'indemnité de télétravail ?",
+      "expected": "2,50 € par jour",
+      "source": "politique_teletravail.md",
+      "answer": "2,50 € par jour télétravaillé, dans la limite de 22 jours par trimestre.",
+      "correct": true,
+      "refusal": false,
+      "retrieval_hit": true,
+      "grounded": true,
+      "latency_s": 59.09638173300027
+    },
+    {
+      "question": "Quel jour la présence au siège est-elle obligatoire ?",
+      "expected": "le mardi",
+      "source": "politique_teletravail.md",
+      "answer": "Le mardi est un jour de présence obligatoire pour toutes les équipes du siège.",
+      "correct": true,
+      "refusal": false,
+      "retrieval_hit": true,
+      "grounded": true,
+      "latency_s": 33.23254417899989
+    },
+    {
+      "question": "Quel est le plafond d'un repas d'affaires en région ?",
+      "expected": "20 €",
+      "source": "notes_de_frais.md",
+      "answer": "Le plafond d'un repas d'affaires en région est de 20 €.",
+      "correct": true,
+      "refusal": false,
+      "retrieval_hit": true,
+      "grounded": true,
+      "latency_s": 26.06250421200002
+    },
+    {
+      "question": "Sous combien de jours faut-il saisir une note de frais ?",
+      "expected": "30 jours",
+      "source": "notes_de_frais.md",
+      "answer": "Dans les 30 jours suivant la dépense.",
+      "correct": true,
+      "refusal": false,
+      "retrieval_hit": true,
+      "grounded": true,
+      "latency_s": 18.169899767999595
+    },
+    {
+      "question": "À partir de quel montant le contrôle de gestion valide-t-il une dépense ?",
+      "expected": "500 €",
+      "source": "notes_de_frais.md",
+      "answer": "Dépenses de plus de 500 € nécessitent en plus la validation du contrôle de gestion.",
+      "correct": true,
+      "refusal": false,
+      "retrieval_hit": true,
+      "grounded": true,
+      "latency_s": 21.171501368999998
+    },
+    {
+      "question": "Quelle est la longueur minimale d'un mot de passe ?",
+      "expected": "14 caractères",
+      "source": "securite_informatique.md",
+      "answer": "La longueur minimale d'un mot de passe est de **14 caractères**.",
+      "correct": true,
+      "refusal": false,
+      "retrieval_hit": true,
+      "grounded": true,
+      "latency_s": 22.917069312999956
+    },
+    {
+      "question": "Quel numéro appeler en cas d'incident de sécurité ?",
+      "expected": "poste 4400",
+      "source": "securite_informatique.md",
+      "answer": "Au poste 4400.",
+      "correct": true,
+      "refusal": false,
+      "retrieval_hit": true,
+      "grounded": true,
+      "latency_s": 8.76262497100015
+    },
+    {
+      "question": "Sous quel délai déclarer la perte d'un ordinateur ?",
+      "expected": "24 heures",
+      "source": "securite_informatique.md",
+      "answer": "La perte ou le vol d'un ordinateur doit être déclaré dans les 24 heures.",
+      "correct": true,
+      "refusal": false,
+      "retrieval_hit": true,
+      "grounded": true,
+      "latency_s": 8.821871725000165
+    },
+    {
+      "question": "Combien de jours de congés payés par an ?",
+      "expected": "25 jours ouvrés",
+      "source": "conges.md",
+      "answer": "25 jours ouvrés par an.",
+      "correct": true,
+      "refusal": false,
+      "retrieval_hit": true,
+      "grounded": true,
+      "latency_s": 11.58186603499962
+    },
+    {
+      "question": "Combien de jours de RTT au forfait jours ?",
+      "expected": "10 jours",
+      "source": "conges.md",
+      "answer": "10 jours de RTT par an.",
+      "correct": true,
+      "refusal": false,
+      "retrieval_hit": true,
+      "grounded": true,
+      "latency_s": 10.672660011000517
+    },
+    {
+      "question": "Combien de jours de congé pour un PACS ?",
+      "expected": "4 jours",
+      "source": "conges.md",
+      "answer": "4 jours.",
+      "correct": true,
+      "refusal": false,
+      "retrieval_hit": true,
+      "grounded": true,
+      "latency_s": 11.196281258000454
+    },
+    {
+      "question": "Combien de temps dure la période d'essai d'un cadre ?",
+      "expected": "4 mois",
+      "source": "onboarding.md",
+      "answer": "4 mois.",
+      "correct": true,
+      "refusal": false,
+      "retrieval_hit": true,
+      "grounded": true,
+      "latency_s": 20.605343528999583
+    },
+    {
+      "question": "Quelle part de la mutuelle l'entreprise prend-elle en charge ?",
+      "expected": "60 %",
+      "source": "onboarding.md",
+      "answer": "Je n'ai pas trouvé cette information dans les documents internes. Contactez le service concerné (RH ou support informatique) pour une réponse fiable.",
+      "correct": false,
+      "refusal": false,
+      "retrieval_hit": true,
+      "grounded": true,
+      "latency_s": 17.14899396600049
+    },
+    {
+      "question": "Quel est le chiffre d'affaires de l'entreprise ?",
+      "expected": "NOT_FOUND",
+      "source": "",
+      "answer": "Je n'ai pas trouvé cette information dans les documents internes. Contactez le service concerné (RH ou support informatique) pour une réponse fiable.",
+      "correct": true,
+      "refusal": true,
+      "retrieval_hit": null,
+      "grounded": true,
+      "latency_s": 8.967894491000152
+    }
+  ]
+}

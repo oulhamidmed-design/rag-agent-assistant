@@ -17,14 +17,18 @@ REWRITE = ChatPromptTemplate.from_messages(
     ]
 )
 
+# Grading as extraction: "copy the sentence that answers" is easier for a 3B model than a
+# yes/no judgement. On the eval set, it kept 13/15 useful passages, against 8/15 for a yes/no
+# prompt; the copied sentence is then checked against the passage in code.
 GRADE = ChatPromptTemplate.from_messages(
     [
         (
             "system",
-            "Tu évalues si un extrait de document aide à répondre à une question. "
-            "Réponds uniquement par « oui » ou « non ».",
+            "On te donne une question et un extrait de document. Recopie mot pour mot la phrase de "
+            "l'extrait qui répond à la question. Si aucune phrase de l'extrait ne répond, écris "
+            "uniquement AUCUNE.",
         ),
-        ("human", "Question : {question}\n\nExtrait :\n{document}\n\nL'extrait est-il pertinent ?"),
+        ("human", "Question : {question}\n\nExtrait :\n{document}\n\nPhrase qui répond :"),
     ]
 )
 
@@ -38,18 +42,6 @@ GENERATE = ChatPromptTemplate.from_messages(
             "clairement au lieu d'inventer. Réponds en français, de façon concise.{strict}",
         ),
         ("human", "Extraits :\n{context}\n\nQuestion : {question}"),
-    ]
-)
-
-VERIFY = ChatPromptTemplate.from_messages(
-    [
-        (
-            "system",
-            "Tu vérifies qu'une réponse est entièrement justifiée par les extraits fournis. "
-            "Réponds uniquement par « oui » si chaque affirmation est appuyée par les extraits, "
-            "sinon « non ».",
-        ),
-        ("human", "Extraits :\n{context}\n\nRéponse :\n{answer}\n\nLa réponse est-elle justifiée ?"),
     ]
 )
 

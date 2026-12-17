@@ -14,14 +14,14 @@ def test_health(settings, embeddings):
 
 
 def test_ingest_then_chat_returns_answer_and_sources(settings, embeddings):
-    responses = ["requête", "oui", "oui", "Réponse [politique_teletravail.md]", "oui"]
+    responses = ["télétravail", "télétravail", "Jusqu'à 2 jours par semaine [politique_teletravail.md]"]
     with client_with(settings, embeddings, *responses) as client:
         files = [("files", ("politique_teletravail.md", (DOCS / "politique_teletravail.md").read_bytes()))]
         ingest = client.post("/ingest", files=files).json()
         assert ingest["files"] == 1 and ingest["chunks"] > 0
 
         body = client.post("/chat", json={"question": "Combien de jours de télétravail ?"}).json()
-        assert body["answer"].startswith("Réponse") and body["grounded"]
+        assert body["answer"].startswith("Jusqu'à 2 jours") and body["grounded"]
         assert body["sources"] and body["sources"][0]["source"] == "politique_teletravail.md"
 
 
@@ -37,7 +37,7 @@ def test_chat_validates_input(settings, embeddings):
 
 
 def test_stream_emits_steps_tokens_and_done(settings, embeddings):
-    responses = ["requête", "oui", "oui", "Deux jours.", "oui"]
+    responses = ["télétravail", "télétravail", "Deux jours par semaine."]
     with client_with(settings, embeddings, *responses) as client:
         files = [("files", ("politique_teletravail.md", (DOCS / "politique_teletravail.md").read_bytes()))]
         client.post("/ingest", files=files)

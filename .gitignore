@@ -7,3 +7,4 @@ __pycache__/
 finetune/output/
 finetune/data/qa_synthetic.jsonl
 eval/results/*.json
+!eval/results/llama3.2_3b.json
